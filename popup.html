@@ -3,38 +3,9 @@
   <head>
     <meta charset="utf-8" />
     <title>Page Reminder</title>
-    <link rel="stylesheet" href="/src/popup/popup.css" />
   </head>
   <body>
-    <section id="current" hidden>
-      <div class="page">
-        <img id="current-favicon" class="favicon" alt="" />
-        <span id="current-title" class="title"></span>
-      </div>
-
-      <form id="add-form" hidden>
-        <input id="note" type="text" placeholder="Note (optional)" />
-        <div class="row">
-          <select id="frequency"></select>
-          <button type="submit" class="primary">Add reminder</button>
-        </div>
-      </form>
-
-      <div id="current-status" class="row" hidden>
-        <span id="current-due" class="due"></span>
-        <span class="actions">
-          <button data-action="done">Done</button>
-          <button data-action="snooze">Snooze</button>
-        </span>
-      </div>
-    </section>
-
-    <section id="list-section">
-      <h2>Active reminders</h2>
-      <ul id="list"></ul>
-      <p id="empty" class="empty" hidden>No active reminders.</p>
-    </section>
-
-    <script type="module" src="/src/popup/popup.js"></script>
+    <div id="root"></div>
+    <script type="module" src="/src/popup/main.jsx"></script>
   </body>
 </html>
