@@ -10,7 +10,7 @@ import {
 } from "./reminders.js";
 
 const ICON = "icons/icon128.png";
-const SINGLE_PREFIX = "reminder:";
+const SINGLE_PREFIX = "notify:";
 const GROUP_ID = "due-group";
 // Alarms that come due together fire in the same wake-up, a few ms apart, so
 // collect them briefly before deciding between one notification and a group.
@@ -64,6 +64,11 @@ async function notifyDue() {
   });
 }
 
+const notifiedId = (notificationId) =>
+  notificationId.startsWith(SINGLE_PREFIX)
+    ? notificationId.slice(SINGLE_PREFIX.length)
+    : null;
+
 function openUrl(url) {
   chrome.tabs.create({ url });
 }
@@ -82,13 +87,13 @@ chrome.notifications.onClicked.addListener(async (notificationId) => {
     await openReminderList();
     return;
   }
-  const id = reminderIdOf(notificationId);
+  const id = notifiedId(notificationId);
   const reminder = (await listReminders()).find((r) => r.id === id);
   if (reminder) openUrl(reminder.url);
 });
 
 chrome.notifications.onButtonClicked.addListener((notificationId, button) => {
-  const id = reminderIdOf(notificationId);
+  const id = notifiedId(notificationId);
   if (!id) return;
   chrome.notifications.clear(notificationId);
   if (button === DONE) completeReminder(id);
