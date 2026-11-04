@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Page Reminder",
+  "version": "0.1.0",
+  "description": "Set reminders for pages you want to come back to.",
+  "permissions": ["tabs", "storage", "alarms"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_popup": "popup.html" },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"]
+    }
+  ]
+}
