@@ -1,28 +1,35 @@
 # Page Reminder
 
 A Chrome (Manifest V3) extension for setting recurring reminders on the page
-you're on. Plain HTML/CSS/JS — no build step.
+you're on. React popup, built with Vite.
 
 ## Install
 
-`chrome://extensions` → Developer mode → Load unpacked → pick this folder.
+`npm install` → `npm run build`, then `chrome://extensions` → Developer mode →
+Load unpacked → pick `dist/`.
+
+`npm run dev` rebuilds `dist/` on change; reload the extension to pick it up.
 
 ## Layout
 
 | Path | Role |
 | --- | --- |
-| `manifest.json` | extension manifest |
-| `background.js` | service worker: alarms in, notifications out |
-| `reminders.js` | reminder store (storage + alarms), shared with the popup |
-| `popup.html` / `popup.css` / `popup.js` | the toolbar popup |
-| `scripts/make-icons.mjs` | regenerates `icons/` |
+| `public/manifest.json` | extension manifest |
+| `public/icons/` | icons, copied into `dist/` as-is |
+| `src/background.js` | service worker: alarms in, notifications out |
+| `src/reminders.js` | reminder store (storage + alarms), shared with the popup |
+| `popup.html` + `src/popup/` | the toolbar popup (`App.jsx`, `main.jsx`, `popup.css`) |
+| `scripts/make-icons.mjs` | regenerates `public/icons/` |
+
+Entry filenames stay unhashed (`popup.html`, `background.js`) because
+`manifest.json` points at them.
 
 ## How it works
 
 Each reminder is a record in `chrome.storage.local` plus a repeating
 `chrome.alarms` alarm at its frequency (every 3 hours, daily, or weekly), so
 both the reminders and their schedules survive a browser restart. The popup
-owns no state: it messages the service worker, which owns the store.
+owns no state of its own: it messages the service worker, which owns the store.
 
 Done deletes the reminder and clears its alarm. Snooze pushes the next
 notification out an hour, leaving the repeat untouched.
