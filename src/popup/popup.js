@@ -1,4 +1,4 @@
-import { DEFAULT_FREQUENCY, FREQUENCIES } from "./reminders.js";
+import { DEFAULT_FREQUENCY, FREQUENCIES } from "../reminders.js";
 
 const send = (type, data = {}) => chrome.runtime.sendMessage({ type, ...data });
 

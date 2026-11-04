@@ -59,5 +59,6 @@ function png(size) {
 }
 
 for (const size of [16, 48, 128]) {
-  writeFileSync(new URL(`../icons/icon${size}.png`, import.meta.url), png(size));
+  const path = new URL(`../public/icons/icon${size}.png`, import.meta.url);
+  writeFileSync(path, png(size));
 }
