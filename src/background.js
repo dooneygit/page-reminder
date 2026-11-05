@@ -1,6 +1,7 @@
 import {
   addReminder,
   advanceReminder,
+  applyStorageChange,
   completeReminder,
   ensureAlarms,
   getReminderByUrl,
@@ -24,6 +25,13 @@ let batchTimer = null;
 
 chrome.runtime.onInstalled.addListener(ensureAlarms);
 chrome.runtime.onStartup.addListener(ensureAlarms);
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== "sync") return;
+  for (const [key, { newValue }] of Object.entries(changes)) {
+    applyStorageChange(key, newValue);
+  }
+});
 
 chrome.alarms.onAlarm.addListener((alarm) => {
   const id = reminderIdOf(alarm.name);

@@ -24,6 +24,8 @@ const ALARM_PREFIX = "reminder:";
 const minutesOf = (frequency) => FREQUENCIES[frequency].minutes;
 
 const storageKey = (id) => KEY_PREFIX + id;
+const storageIdOf = (key) =>
+  key.startsWith(KEY_PREFIX) ? key.slice(KEY_PREFIX.length) : null;
 
 export const alarmName = (id) => ALARM_PREFIX + id;
 export const reminderIdOf = (alarm) =>
@@ -103,6 +105,16 @@ export async function advanceReminder(id) {
   return update(id, {
     nextAt: Date.now() + minutesOf(reminder.frequency) * 60000,
   });
+}
+
+// A reminder written on another device arrives here as a storage change with
+// no alarm of its own, and one deleted there leaves ours behind, so mirror
+// every change into this device's alarms.
+export async function applyStorageChange(key, reminder) {
+  const id = storageIdOf(key);
+  if (!id) return;
+  if (reminder) schedule(reminder);
+  else await chrome.alarms.clear(alarmName(id));
 }
 
 // Alarms are dropped when the extension updates or reloads, so rebuild any
