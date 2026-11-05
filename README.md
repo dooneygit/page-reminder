@@ -17,7 +17,7 @@ Load unpacked → pick `dist/`.
 | `public/manifest.json` | extension manifest |
 | `public/icons/` | icons, copied into `dist/` as-is |
 | `src/background.js` | service worker: alarms in, notifications out |
-| `src/reminders.js` | reminder store (storage + alarms), shared with the popup |
+| `src/reminders.js` | reminder store (sync storage + alarms), shared with the popup |
 | `popup.html` + `src/popup/` | the toolbar popup (`App.jsx`, `main.jsx`, `popup.css`) |
 | `scripts/make-icons.mjs` | regenerates `public/icons/` |
 
@@ -26,10 +26,19 @@ Entry filenames stay unhashed (`popup.html`, `background.js`) because
 
 ## How it works
 
-Each reminder is a record in `chrome.storage.local` plus a repeating
-`chrome.alarms` alarm at its frequency (every 3 hours, daily, or weekly), so
-both the reminders and their schedules survive a browser restart. The popup
-owns no state of its own: it messages the service worker, which owns the store.
+Each reminder is one `chrome.storage.sync` item, keyed `reminder:<id>`, plus a
+repeating `chrome.alarms` alarm at its frequency (every 3 hours, daily, or
+weekly), so both the reminders and their schedules survive a browser restart.
+The popup owns no state of its own: it messages the service worker, which owns
+the store.
+
+Sync storage carries the reminders to the user's other signed-in Chrome
+profiles. Alarms don't sync, so the worker watches sync storage and gives each
+arriving reminder a local alarm (and clears the alarm when one is deleted
+elsewhere). One item per reminder keeps each inside sync's 8KB-per-item limit
+and stops two devices editing different reminders from overwriting each
+other; the remaining caps are 512 items, 100KB in total, and 120
+writes/minute.
 
 Done deletes the reminder and clears its alarm. Snooze pushes the next
 notification out an hour, leaving the repeat untouched.
