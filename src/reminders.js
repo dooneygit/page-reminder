@@ -1,6 +1,13 @@
-// Reminder store: each reminder is its own chrome.storage.local item, keyed
+// Reminder store: each reminder is its own chrome.storage.sync item, keyed
 // `reminder:<id>`, and is backed by a repeating chrome.alarms alarm. Both
-// survive browser restarts.
+// survive browser restarts; sync storage also carries the reminders to the
+// user's other signed-in Chrome profiles, where that profile's own
+// ensureAlarms() gives them alarms.
+//
+// One item per reminder keeps each inside sync's 8KB-per-item limit (a
+// reminder is a few hundred bytes) and means two devices editing different
+// reminders no longer overwrite each other's list. The remaining caps are 512
+// items, 100KB in total, and 120 writes/minute.
 
 export const FREQUENCIES = {
   "3h": { label: "Every 3 hours", minutes: 180 },
@@ -23,7 +30,7 @@ export const reminderIdOf = (alarm) =>
   alarm.startsWith(ALARM_PREFIX) ? alarm.slice(ALARM_PREFIX.length) : null;
 
 export async function listReminders() {
-  const stored = await chrome.storage.local.get(null);
+  const stored = await chrome.storage.sync.get(null);
   return Object.entries(stored)
     .filter(([key]) => key.startsWith(KEY_PREFIX))
     .map(([, reminder]) => reminder)
@@ -32,11 +39,11 @@ export async function listReminders() {
 
 async function getReminder(id) {
   const key = storageKey(id);
-  return (await chrome.storage.local.get(key))[key] ?? null;
+  return (await chrome.storage.sync.get(key))[key] ?? null;
 }
 
 async function save(reminder) {
-  await chrome.storage.local.set({ [storageKey(reminder.id)]: reminder });
+  await chrome.storage.sync.set({ [storageKey(reminder.id)]: reminder });
 }
 
 async function update(id, changes) {
@@ -76,7 +83,7 @@ export async function addReminder({ url, title, favicon, note, frequency }) {
 }
 
 export async function completeReminder(id) {
-  await chrome.storage.local.remove(storageKey(id));
+  await chrome.storage.sync.remove(storageKey(id));
   await chrome.alarms.clear(alarmName(id));
 }
 
