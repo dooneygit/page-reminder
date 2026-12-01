@@ -168,7 +168,7 @@ function ReminderItem({ reminder, onAct }) {
     window.close();
   };
   return (
-    <li className="card item">
+    <li className="card note-sheet item">
       <button className="link" title={reminder.url} onClick={open}>
         <Favicon src={reminder.favicon} />
         <div className="lines">
@@ -313,7 +313,7 @@ export default function App() {
         </section>
       )}
 
-      <section className="list-section">
+      <section>
         <h2>
           Active
           {reminders.length > 0 && (

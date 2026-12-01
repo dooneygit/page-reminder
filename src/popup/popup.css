@@ -1,34 +1,37 @@
 :root {
   color-scheme: light;
 
+  /* the page behind the rectangles, so each one reads as its own sheet */
+  --bg: #f1f1f2;
   --surface: #fff;
+  --note: #fcfcfd;
   --surface-sunken: #f4f4f5;
   --text: #18181b;
   --muted: #71717a;
   --faint: #a1a1aa;
-  --line: #e4e4e7;
-  --line-strong: #d4d4d8;
+  --line: #dcdce0;
+  --line-strong: #c4c4cb;
   --accent: #4f46e5;
   --accent-soft: #eef2ff;
   --accent-ring: rgb(79 70 229 / 25%);
   --ok: #047857;
   --ok-soft: #ecfdf5;
   --overdue: #dc2626;
-
-  --radius: 5px;
 }
 
 /* Opt-in only: the toggle in the header sets data-theme, light is default. */
 [data-theme="dark"] {
   color-scheme: dark;
 
+  --bg: #141417;
   --surface: #1c1c1f;
+  --note: #212126;
   --surface-sunken: #27272b;
   --text: #f4f4f5;
   --muted: #a1a1aa;
   --faint: #71717a;
-  --line: #313137;
-  --line-strong: #46464e;
+  --line: #34343b;
+  --line-strong: #4b4b54;
   --accent: #a5b4fc;
   --accent-soft: rgb(129 140 248 / 16%);
   --accent-ring: rgb(129 140 248 / 35%);
@@ -39,13 +42,15 @@
 
 * {
   box-sizing: border-box;
+  /* sharp edges throughout */
+  border-radius: 0;
 }
 
 body {
   width: 380px;
   margin: 0;
-  padding: 0;
-  background: var(--surface);
+  padding: 0 0 10px;
+  background: var(--bg);
   color: var(--text);
   font: 13px/1.35 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -57,14 +62,20 @@ svg {
   flex: none;
 }
 
+section {
+  padding: 0 10px;
+}
+
 /* header */
 
 .app-header {
   display: flex;
   align-items: center;
   gap: 7px;
+  margin-bottom: 8px;
   padding: 7px 10px;
   border-bottom: 1px solid var(--line);
+  background: var(--surface);
 }
 
 .app-header h1 {
@@ -93,7 +104,7 @@ h2 {
   align-items: center;
   gap: 5px;
   margin: 0;
-  padding: 7px 10px 4px;
+  padding: 10px 1px 5px;
   font-size: 10px;
   font-weight: 600;
   text-transform: uppercase;
@@ -106,10 +117,20 @@ h2 {
   letter-spacing: 0;
 }
 
-/* current page */
+/* rectangles: the current-page sheet and each reminder note */
 
 .card {
-  padding: 8px 10px;
+  padding: 8px 9px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.note-sheet {
+  background: var(--note);
+}
+
+.note-sheet:hover {
+  border-color: var(--line-strong);
 }
 
 .page {
@@ -205,7 +226,6 @@ select,
 textarea {
   padding: 3px 5px;
   border: 1px solid var(--line-strong);
-  border-radius: var(--radius);
   background: var(--surface);
   color: inherit;
   font: inherit;
@@ -262,7 +282,6 @@ button:focus-visible {
   height: 24px;
   padding: 0;
   border: 0;
-  border-radius: var(--radius);
   background: none;
   color: var(--muted);
 }
@@ -291,7 +310,6 @@ button:focus-visible {
 .ghost {
   padding: 1px 5px;
   border: 0;
-  border-radius: var(--radius);
   background: none;
   color: var(--accent);
   font-size: 12px;
@@ -308,7 +326,6 @@ button:focus-visible {
   gap: 5px;
   padding: 5px 10px;
   border: 0;
-  border-radius: var(--radius);
   background: var(--accent);
   color: #fff;
 }
@@ -332,11 +349,10 @@ button:focus-visible {
 
 /* reminder list */
 
-.list-section {
-  border-top: 1px solid var(--line);
-}
-
 ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -351,7 +367,6 @@ ul::-webkit-scrollbar {
 
 ul::-webkit-scrollbar-thumb {
   border: 2px solid transparent;
-  border-radius: 999px;
   background: var(--line-strong);
   background-clip: content-box;
 }
@@ -360,15 +375,6 @@ ul::-webkit-scrollbar-thumb {
   display: flex;
   align-items: flex-start;
   gap: 7px;
-  padding: 5px 10px;
-}
-
-.item + .item {
-  border-top: 1px solid var(--line);
-}
-
-.item:hover {
-  background: var(--surface-sunken);
 }
 
 .link {
@@ -417,7 +423,8 @@ ul::-webkit-scrollbar-thumb {
   align-items: center;
   gap: 6px;
   margin: 0;
-  padding: 4px 10px 10px;
+  padding: 8px 9px;
+  border: 1px dashed var(--line-strong);
   color: var(--muted);
 }
 
