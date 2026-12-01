@@ -250,7 +250,7 @@ function AddForm({ onAdd }) {
 
       <button type="submit" className="primary wide">
         <PlusIcon />
-        Add reminder
+        ADD REMINDER
       </button>
     </form>
   );
