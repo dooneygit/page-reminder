@@ -3,8 +3,10 @@ import {
   BellIcon,
   CheckIcon,
   GlobeIcon,
+  MoonIcon,
   PlusIcon,
   SnoozeIcon,
+  SunIcon,
 } from "./icons.jsx";
 import {
   DEFAULT_INTERVAL,
@@ -97,6 +99,25 @@ function Actions({ id, onAct }) {
         <SnoozeIcon />
       </button>
     </span>
+  );
+}
+
+// Light stays the default; popup.html has already applied any saved choice.
+function ThemeToggle() {
+  const [theme, setTheme] = useState(
+    () => document.documentElement.dataset.theme || "light",
+  );
+  const flip = () => {
+    const next = theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    localStorage.setItem("theme", next);
+    setTheme(next);
+  };
+  const label = theme === "dark" ? "Switch to light theme" : "Switch to dark theme";
+  return (
+    <button className="icon-btn theme" title={label} aria-label={label} onClick={flip}>
+      {theme === "dark" ? <SunIcon /> : <MoonIcon />}
+    </button>
   );
 }
 
@@ -269,6 +290,7 @@ export default function App() {
           <BellIcon />
         </span>
         <h1>Page Reminder</h1>
+        <ThemeToggle />
       </header>
 
       {page && (

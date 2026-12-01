@@ -24,6 +24,35 @@
   --shadow-lift: 0 2px 6px rgb(24 24 27 / 7%);
 }
 
+/* Opt-in only: the toggle in the header sets data-theme, light is default. */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #17171a;
+  --surface: #202024;
+  --surface-sunken: #27272b;
+  --text: #f4f4f5;
+  --muted: #a1a1aa;
+  --faint: #71717a;
+  --line: #313137;
+  --line-strong: #46464e;
+  --accent: #a5b4fc;
+  --accent-hover: #818cf8;
+  --accent-soft: rgb(129 140 248 / 16%);
+  --accent-ring: rgb(129 140 248 / 30%);
+  --ok: #34d399;
+  --ok-soft: rgb(52 211 153 / 14%);
+  --overdue: #fca5a5;
+  --overdue-soft: rgb(248 113 113 / 14%);
+
+  --shadow: 0 1px 2px rgb(0 0 0 / 40%);
+  --shadow-lift: 0 2px 8px rgb(0 0 0 / 45%);
+}
+
+.theme {
+  margin-left: auto;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -322,16 +351,16 @@ button:focus-visible {
   justify-content: center;
   gap: 6px;
   padding: 8px 12px;
-  border: 1px solid var(--accent-hover);
+  border: 1px solid #4338ca;
   border-radius: var(--radius-sm);
-  background: linear-gradient(180deg, #6366f1, var(--accent));
+  background: linear-gradient(180deg, #6366f1, #4f46e5);
   color: #fff;
   font-weight: 500;
   box-shadow: 0 1px 2px rgb(67 56 202 / 25%);
 }
 
 .primary:hover {
-  background: var(--accent-hover);
+  background: #4338ca;
 }
 
 .primary:active {
