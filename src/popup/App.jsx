@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { DEFAULT_FREQUENCY, FREQUENCIES } from "../reminders.js";
+import {
+  DEFAULT_INTERVAL,
+  DEFAULT_LEAD,
+  UNITS,
+  formatMinutes,
+  intervalOf,
+  toMinutes,
+} from "../reminders.js";
 
 const send = (type, data = {}) => chrome.runtime.sendMessage({ type, ...data });
 
@@ -18,6 +25,25 @@ function dueText(reminder) {
   return delta < 0
     ? `Overdue by ${relative(-delta)}`
     : `Due in ${relative(delta)}`;
+}
+
+const deadlineFormat = new Intl.DateTimeFormat(undefined, {
+  month: "short",
+  day: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+function deadlineText(reminder) {
+  if (!reminder.deadline) return null;
+  const when = deadlineFormat.format(reminder.deadline);
+  return reminder.deadline < Date.now()
+    ? `Deadline passed ${when}`
+    : `Deadline ${when}`;
+}
+
+function scheduleText(reminder) {
+  return `Every ${formatMinutes(intervalOf(reminder))}`;
 }
 
 async function currentPage() {
@@ -39,11 +65,38 @@ function Actions({ id, onAct }) {
   );
 }
 
+function Duration({ id, value, onChange }) {
+  return (
+    <span className="duration">
+      <input
+        id={id}
+        type="number"
+        min="1"
+        value={value.value}
+        onChange={(event) =>
+          onChange({ ...value, value: event.target.value })
+        }
+      />
+      <select
+        value={value.unit}
+        onChange={(event) => onChange({ ...value, unit: event.target.value })}
+      >
+        {Object.entries(UNITS).map(([unit, { label }]) => (
+          <option key={unit} value={unit}>
+            {label}
+          </option>
+        ))}
+      </select>
+    </span>
+  );
+}
+
 function ReminderItem({ reminder, onAct }) {
   const open = () => {
     chrome.tabs.create({ url: reminder.url });
     window.close();
   };
+  const deadline = deadlineText(reminder);
   return (
     <li>
       <button className="link" title={reminder.url} onClick={open}>
@@ -51,8 +104,11 @@ function ReminderItem({ reminder, onAct }) {
         <div className="lines">
           <span className="title">{reminder.title}</span>
           {reminder.note && <span className="note">{reminder.note}</span>}
-          <span className={reminder.nextAt < Date.now() ? "due overdue" : "due"}>
-            {dueText(reminder)}
+          <span className="due">
+            {scheduleText(reminder)} · {deadline ? `${deadline} · ` : ""}
+            <span className={reminder.nextAt < Date.now() ? "overdue" : ""}>
+              {dueText(reminder)}
+            </span>
           </span>
         </div>
       </button>
@@ -63,39 +119,73 @@ function ReminderItem({ reminder, onAct }) {
 
 function AddForm({ onAdd }) {
   const [note, setNote] = useState("");
-  const [frequency, setFrequency] = useState(DEFAULT_FREQUENCY);
+  const [expanded, setExpanded] = useState(false);
+  const [every, setEvery] = useState(DEFAULT_INTERVAL);
+  const [deadline, setDeadline] = useState("");
+  const [lead, setLead] = useState(DEFAULT_LEAD);
 
   const submit = async (event) => {
     event.preventDefault();
-    await onAdd({ note: note.trim(), frequency });
+    const deadlineAt = deadline ? new Date(deadline).getTime() : null;
+    await onAdd({
+      note: note.trim(),
+      intervalMinutes: toMinutes(every),
+      deadline: deadlineAt,
+      leadMinutes: deadlineAt ? toMinutes(lead) : null,
+    });
     setNote("");
+    setDeadline("");
   };
 
   return (
     <form onSubmit={submit}>
-      <input
+      <div className="field">
+        <label htmlFor="note">Note</label>
+        <button
+          type="button"
+          className="ghost"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? "Collapse" : "Expand"}
+        </button>
+      </div>
+      <textarea
         id="note"
-        type="text"
         placeholder="Note (optional)"
+        rows={expanded ? 8 : 2}
         value={note}
         onChange={(event) => setNote(event.target.value)}
       />
-      <div className="row">
-        <select
-          id="frequency"
-          value={frequency}
-          onChange={(event) => setFrequency(event.target.value)}
-        >
-          {Object.entries(FREQUENCIES).map(([value, { label }]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-        <button type="submit" className="primary">
-          Add reminder
-        </button>
+
+      <div className="field">
+        <label htmlFor="interval">Remind me every</label>
+        <Duration id="interval" value={every} onChange={setEvery} />
       </div>
+
+      <div className="field">
+        <label htmlFor="deadline">Deadline</label>
+        <input
+          id="deadline"
+          type="datetime-local"
+          value={deadline}
+          onChange={(event) => setDeadline(event.target.value)}
+        />
+      </div>
+
+      {deadline && (
+        <div className="field">
+          <label htmlFor="lead">Start reminding</label>
+          <span className="row">
+            <Duration id="lead" value={lead} onChange={setLead} />
+            <span className="muted">before</span>
+          </span>
+        </div>
+      )}
+
+      <button type="submit" className="primary wide">
+        Add reminder
+      </button>
     </form>
   );
 }
@@ -139,7 +229,9 @@ export default function App() {
           {existing ? (
             <div className="row">
               <span className="due">
-                {FREQUENCIES[existing.frequency].label} · {dueText(existing)}
+                {[scheduleText(existing), deadlineText(existing), dueText(existing)]
+                  .filter(Boolean)
+                  .join(" · ")}
               </span>
               <Actions id={existing.id} onAct={act} />
             </div>

@@ -11,10 +11,10 @@
 }
 
 body {
-  width: 320px;
+  width: 420px;
   margin: 0;
-  padding: 12px;
-  font: 13px/1.4 system-ui, sans-serif;
+  padding: 14px;
+  font: 13px/1.45 system-ui, sans-serif;
   color: var(--text);
 }
 
@@ -59,8 +59,25 @@ h2 {
   margin-left: auto;
 }
 
+/* label on the left, control on the right */
+.field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.field label {
+  color: var(--muted);
+}
+
+.field > :last-child {
+  margin-left: auto;
+}
+
 input,
-select {
+select,
+textarea {
   padding: 5px 6px;
   border: 1px solid var(--line);
   border-radius: 6px;
@@ -71,11 +88,17 @@ select {
 
 #note {
   width: 100%;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
+  resize: vertical;
 }
 
-#frequency {
-  flex: 1;
+.duration {
+  display: flex;
+  gap: 6px;
+}
+
+.duration input {
+  width: 64px;
 }
 
 button {
@@ -92,6 +115,12 @@ button:hover {
   background: #f4f4f5;
 }
 
+button.ghost {
+  border: 0;
+  padding: 2px 4px;
+  color: var(--accent);
+}
+
 button.primary {
   border-color: var(--accent);
   background: var(--accent);
@@ -102,9 +131,15 @@ button.primary:hover {
   background: #4338ca;
 }
 
+button.wide {
+  width: 100%;
+  margin-top: 4px;
+  padding: 7px 9px;
+}
+
 #list-section {
   border-top: 1px solid var(--line);
-  margin-top: 12px;
+  margin-top: 14px;
   padding-top: 12px;
 }
 
@@ -112,6 +147,9 @@ ul {
   margin: 0;
   padding: 0;
   list-style: none;
+  /* the popup itself caps out around 600px, so scroll the list, not the form */
+  max-height: 300px;
+  overflow-y: auto;
 }
 
 li {
@@ -146,13 +184,26 @@ li + li {
   min-width: 0;
 }
 
-.note,
+.due,
+.muted {
+  color: var(--muted);
+}
+
 .due {
   display: block;
-  color: var(--muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* notes keep their line breaks, trimmed to three lines in the list */
+.note {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  color: var(--muted);
+  white-space: pre-wrap;
 }
 
 .overdue {

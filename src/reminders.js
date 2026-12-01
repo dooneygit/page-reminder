@@ -9,19 +9,42 @@
 // reminders no longer overwrite each other's list. The remaining caps are 512
 // items, 100KB in total, and 120 writes/minute.
 
-export const FREQUENCIES = {
-  "3h": { label: "Every 3 hours", minutes: 180 },
-  daily: { label: "Daily", minutes: 1440 },
-  weekly: { label: "Weekly", minutes: 10080 },
+// Durations are entered as a number plus a unit, and stored as minutes.
+export const UNITS = {
+  minutes: { label: "minutes", one: "minute", minutes: 1 },
+  hours: { label: "hours", one: "hour", minutes: 60 },
+  days: { label: "days", one: "day", minutes: 1440 },
+  weeks: { label: "weeks", one: "week", minutes: 10080 },
 };
 
-export const DEFAULT_FREQUENCY = "daily";
+export const DEFAULT_INTERVAL = { value: "1", unit: "days" };
+export const DEFAULT_LEAD = { value: "3", unit: "days" };
 export const SNOOZE_MINUTES = 60;
+
+// Chrome ignores alarm periods under a minute in a packed extension.
+export const toMinutes = ({ value, unit }) =>
+  Math.max(1, Math.round((Number(value) || 1) * UNITS[unit].minutes));
+
+export function formatMinutes(minutes) {
+  for (const unit of ["weeks", "days", "hours"]) {
+    const size = UNITS[unit].minutes;
+    if (minutes >= size && minutes % size === 0) {
+      const count = minutes / size;
+      return `${count} ${count === 1 ? UNITS[unit].one : UNITS[unit].label}`;
+    }
+  }
+  return `${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
+}
 
 const KEY_PREFIX = "reminder:";
 const ALARM_PREFIX = "reminder:";
 
-const minutesOf = (frequency) => FREQUENCIES[frequency].minutes;
+// Reminders written before the interval became free-form carry one of the old
+// frequency names instead of a minute count.
+const LEGACY_MINUTES = { "3h": 180, daily: 1440, weekly: 10080 };
+
+export const intervalOf = (reminder) =>
+  reminder.intervalMinutes ?? LEGACY_MINUTES[reminder.frequency] ?? 1440;
 
 const storageKey = (id) => KEY_PREFIX + id;
 const storageIdOf = (key) =>
@@ -59,7 +82,7 @@ async function update(id, changes) {
 function schedule(reminder) {
   chrome.alarms.create(alarmName(reminder.id), {
     when: reminder.nextAt,
-    periodInMinutes: minutesOf(reminder.frequency),
+    periodInMinutes: intervalOf(reminder),
   });
 }
 
@@ -68,16 +91,37 @@ export async function getReminderByUrl(url) {
   return list.find((r) => r.url === url) ?? null;
 }
 
-export async function addReminder({ url, title, favicon, note, frequency }) {
+// With a deadline, the first notification waits until the lead window opens;
+// inside the window (or with no deadline) it comes one interval from now.
+// Notifications keep repeating past the deadline until the reminder is done.
+function firstNotification({ intervalMinutes, deadline, leadMinutes }) {
+  const nextInterval = Date.now() + intervalMinutes * 60000;
+  if (!deadline) return nextInterval;
+  const windowOpens = deadline - leadMinutes * 60000;
+  // Never before the window opens, and never later than the deadline itself.
+  return Math.max(windowOpens, Math.min(nextInterval, deadline));
+}
+
+export async function addReminder({
+  url,
+  title,
+  favicon,
+  note,
+  intervalMinutes,
+  deadline,
+  leadMinutes,
+}) {
   const reminder = {
     id: crypto.randomUUID(),
     url,
     title,
     favicon,
     note,
-    frequency,
+    intervalMinutes,
+    deadline,
+    leadMinutes,
     createdAt: Date.now(),
-    nextAt: Date.now() + minutesOf(frequency) * 60000,
+    nextAt: firstNotification({ intervalMinutes, deadline, leadMinutes }),
   };
   await save(reminder);
   schedule(reminder);
@@ -102,9 +146,7 @@ export async function snoozeReminder(id) {
 export async function advanceReminder(id) {
   const reminder = await getReminder(id);
   if (!reminder) return null;
-  return update(id, {
-    nextAt: Date.now() + minutesOf(reminder.frequency) * 60000,
-  });
+  return update(id, { nextAt: Date.now() + intervalOf(reminder) * 60000 });
 }
 
 // A reminder written on another device arrives here as a storage change with
@@ -123,7 +165,7 @@ export async function ensureAlarms() {
   for (const reminder of await listReminders()) {
     if (await chrome.alarms.get(alarmName(reminder.id))) continue;
     if (reminder.nextAt <= Date.now()) {
-      reminder.nextAt = Date.now() + minutesOf(reminder.frequency) * 60000;
+      reminder.nextAt = Date.now() + intervalOf(reminder) * 60000;
       await save(reminder);
     }
     schedule(reminder);

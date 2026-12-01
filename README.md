@@ -27,10 +27,18 @@ Entry filenames stay unhashed (`popup.html`, `background.js`) because
 ## How it works
 
 Each reminder is one `chrome.storage.sync` item, keyed `reminder:<id>`, plus a
-repeating `chrome.alarms` alarm at its frequency (every 3 hours, daily, or
-weekly), so both the reminders and their schedules survive a browser restart.
-The popup owns no state of its own: it messages the service worker, which owns
-the store.
+repeating `chrome.alarms` alarm at its interval, so both the reminders and
+their schedules survive a browser restart. The popup owns no state of its own:
+it messages the service worker, which owns the store.
+
+The interval is free-form — a number plus minutes, hours, days or weeks,
+stored as `intervalMinutes` (Chrome ignores periods under a minute, so that is
+the floor). A reminder may also carry a `deadline` and a `leadMinutes` window:
+the first notification then waits until `deadline - leadMinutes`, and never
+lands later than the deadline itself. Notifications keep repeating past a
+missed deadline until the reminder is marked done. Reminders written before
+the interval became free-form still carry one of the old frequency names
+(`3h`, `daily`, `weekly`), which `intervalOf()` maps to minutes.
 
 Sync storage carries the reminders to the user's other signed-in Chrome
 profiles. Alarms don't sync, so the worker watches sync storage and gives each
