@@ -16,9 +16,10 @@ Load unpacked → pick `dist/`.
 | --- | --- |
 | `public/manifest.json` | extension manifest |
 | `public/icons/` | icons, copied into `dist/` as-is |
+| `public/theme.js` | applies the saved light/dark choice before the popup paints |
 | `src/background.js` | service worker: alarms in, notifications out |
 | `src/reminders.js` | reminder store (sync storage + alarms), shared with the popup |
-| `popup.html` + `src/popup/` | the toolbar popup (`App.jsx`, `main.jsx`, `popup.css`) |
+| `popup.html` + `src/popup/` | the toolbar popup (`App.jsx`, `main.jsx`, `icons.jsx`, `popup.css`) |
 | `scripts/make-icons.mjs` | regenerates `public/icons/` |
 
 Entry filenames stay unhashed (`popup.html`, `background.js`) because
@@ -28,8 +29,9 @@ Entry filenames stay unhashed (`popup.html`, `background.js`) because
 
 Each reminder is one `chrome.storage.sync` item, keyed `reminder:<id>`, plus a
 repeating `chrome.alarms` alarm at its interval, so both the reminders and
-their schedules survive a browser restart. The popup owns no state of its own:
-it messages the service worker, which owns the store.
+their schedules survive a browser restart. The popup keeps no reminder state of
+its own: it messages the service worker, which owns the store. Its one local
+setting is the light/dark theme, in `localStorage`.
 
 The interval is free-form — a number plus minutes, hours, days or weeks,
 stored as `intervalMinutes` (Chrome ignores periods under a minute, so that is
