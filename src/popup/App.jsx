@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import {
+  BellIcon,
+  CheckIcon,
+  GlobeIcon,
+  PlusIcon,
+  SnoozeIcon,
+} from "./icons.jsx";
+import {
   DEFAULT_INTERVAL,
   DEFAULT_LEAD,
   UNITS,
@@ -56,11 +63,54 @@ async function currentPage() {
   };
 }
 
+// Favicons go missing on new tabs and on pages that never served one.
+function Favicon({ src }) {
+  const [broken, setBroken] = useState(false);
+  if (!src || broken) return <GlobeIcon className="favicon" />;
+  return (
+    <img
+      className="favicon"
+      src={src}
+      alt=""
+      onError={() => setBroken(true)}
+    />
+  );
+}
+
 function Actions({ id, onAct }) {
   return (
     <span className="actions">
-      <button onClick={() => onAct("done", id)}>Done</button>
-      <button onClick={() => onAct("snooze", id)}>Snooze</button>
+      <button
+        className="icon-btn done"
+        title="Done"
+        aria-label="Done"
+        onClick={() => onAct("done", id)}
+      >
+        <CheckIcon />
+      </button>
+      <button
+        className="icon-btn"
+        title="Snooze 1 hour"
+        aria-label="Snooze 1 hour"
+        onClick={() => onAct("snooze", id)}
+      >
+        <SnoozeIcon />
+      </button>
+    </span>
+  );
+}
+
+function Meta({ reminder }) {
+  const deadline = deadlineText(reminder);
+  return (
+    <span className="meta">
+      <span>{scheduleText(reminder)}</span>
+      {deadline && <span>{deadline}</span>}
+      <span
+        className={reminder.nextAt < Date.now() ? "badge overdue" : "badge"}
+      >
+        {dueText(reminder)}
+      </span>
     </span>
   );
 }
@@ -96,20 +146,14 @@ function ReminderItem({ reminder, onAct }) {
     chrome.tabs.create({ url: reminder.url });
     window.close();
   };
-  const deadline = deadlineText(reminder);
   return (
-    <li>
+    <li className="card item">
       <button className="link" title={reminder.url} onClick={open}>
-        <img className="favicon" src={reminder.favicon ?? ""} alt="" />
+        <Favicon src={reminder.favicon} />
         <div className="lines">
           <span className="title">{reminder.title}</span>
           {reminder.note && <span className="note">{reminder.note}</span>}
-          <span className="due">
-            {scheduleText(reminder)} · {deadline ? `${deadline} · ` : ""}
-            <span className={reminder.nextAt < Date.now() ? "overdue" : ""}>
-              {dueText(reminder)}
-            </span>
-          </span>
+          <Meta reminder={reminder} />
         </div>
       </button>
       <Actions id={reminder.id} onAct={onAct} />
@@ -184,6 +228,7 @@ function AddForm({ onAdd }) {
       )}
 
       <button type="submit" className="primary wide">
+        <PlusIcon />
         Add reminder
       </button>
     </form>
@@ -219,36 +264,52 @@ export default function App() {
 
   return (
     <>
-      {page && (
-        <section id="current">
-          <div className="page">
-            <img className="favicon" src={page.favicon ?? ""} alt="" />
-            <span className="title">{page.title}</span>
-          </div>
+      <header className="app-header">
+        <span className="brand-mark">
+          <BellIcon />
+        </span>
+        <h1>Page Reminder</h1>
+      </header>
 
-          {existing ? (
-            <div className="row">
-              <span className="due">
-                {[scheduleText(existing), deadlineText(existing), dueText(existing)]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </span>
-              <Actions id={existing.id} onAct={act} />
+      {page && (
+        <section>
+          <div className="card">
+            <div className="page">
+              <Favicon src={page.favicon} />
+              <span className="title">{page.title}</span>
             </div>
-          ) : (
-            <AddForm onAdd={add} />
-          )}
+
+            {existing ? (
+              <div className="status">
+                <Meta reminder={existing} />
+                <Actions id={existing.id} onAct={act} />
+              </div>
+            ) : (
+              <AddForm onAdd={add} />
+            )}
+          </div>
         </section>
       )}
 
-      <section id="list-section">
-        <h2>Active reminders</h2>
-        <ul>
-          {reminders.map((reminder) => (
-            <ReminderItem key={reminder.id} reminder={reminder} onAct={act} />
-          ))}
-        </ul>
-        {reminders.length === 0 && <p className="empty">No active reminders.</p>}
+      <section className="list-section">
+        <h2>
+          Active
+          {reminders.length > 0 && (
+            <span className="count">{reminders.length}</span>
+          )}
+        </h2>
+        {reminders.length === 0 ? (
+          <div className="empty">
+            <BellIcon />
+            No active reminders yet.
+          </div>
+        ) : (
+          <ul>
+            {reminders.map((reminder) => (
+              <ReminderItem key={reminder.id} reminder={reminder} onAct={act} />
+            ))}
+          </ul>
+        )}
       </section>
     </>
   );
